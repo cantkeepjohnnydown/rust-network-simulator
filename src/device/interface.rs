@@ -1,0 +1,83 @@
+use crate::packet::Packet;
+use std::collections::VecDeque;
+
+pub(super) struct Interface {
+    id: String,
+    enabled: bool,
+    throughput: u32,
+    queue_max: u32,
+    queues: Queues,
+}
+
+pub enum Direction {
+    In,
+    Out,
+    Bi,
+}
+
+enum Queues {
+    Ingress {
+        rx: VecDeque<Packet>,
+    },
+    Egress {
+        tx: VecDeque<Packet>,
+    },
+    Bidirectional {
+        rx: VecDeque<Packet>,
+        tx: VecDeque<Packet>,
+    },
+}
+
+impl Interface {
+    pub fn new(id: String, throughput: u32, queue_max: u32, direction: Direction) -> Self {
+        Self {
+            id,
+            throughput,
+            queue_max,
+            enabled: true,
+            queues: match direction {
+                Direction::In =>
+                    Queues::Ingress {
+                        rx: VecDeque::new(),
+                    },
+                Direction::Out =>
+                    Queues::Egress {
+                        tx: VecDeque::new(),
+                    },
+                Direction::Bi =>
+                    Queues::Bidirectional {
+                        rx: VecDeque::new(),
+                        tx: VecDeque::new(),
+                    },
+            },
+        }
+    }
+    pub fn send(&mut self, packet: Packet) {
+        match &mut self.queues {
+            Queues::Egress { tx } | Queues::Bidirectional { tx, .. } => {
+                tx.push_back(packet);
+            }
+            Queues::Ingress { .. } => {}
+        }
+    }
+    pub fn receive(&mut self, packet: Packet) {
+        match &mut self.queues {
+            Queues::Ingress { rx } | Queues::Bidirectional { rx, .. } => {
+                rx.push_back(packet);
+            }
+            Queues::Egress { .. } => {}
+        }
+    }
+    pub fn pop_send_queue(&mut self) -> Option<Packet> {
+        match &mut self.queues {
+            Queues::Egress { tx } | Queues::Bidirectional { tx, .. } => { tx.pop_front() }
+            Queues::Ingress { .. } => { None }
+        }
+    }
+    pub fn pop_receive_queue(&mut self) -> Option<Packet> {
+        match &mut self.queues {
+            Queues::Ingress { rx } | Queues::Bidirectional { rx, .. } => { rx.pop_front() }
+            Queues::Egress { .. } => { None }
+        }
+    }
+}

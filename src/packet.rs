@@ -1,6 +1,8 @@
+use crate::ip_protocol::IpProtocol;
+
 pub struct Packet {
     send_ip: u32,
     receive_ip: u32,
-    protocol: enum,
-    data: str,
+    protocol: IpProtocol,
+    data: String,
 }

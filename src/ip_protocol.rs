@@ -1,4 +1,4 @@
-enum IpProtocol {
+pub enum IpProtocol {
     UDP,
     TCP,
     ICMP,
