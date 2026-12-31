@@ -38,14 +38,14 @@ impl Bridge {
         let dest_mac = frame.dest_mac;
         self.forwarding_table.insert(src_mac, (incoming_interface, self.forwarding_expiry as u64 + time));
 
-        if let Some((interface_id, time)) = self.forwarding_table.get(&dest_mac) {
+        if let Some((interface_id, expiry)) = self.forwarding_table.get(&dest_mac) && expiry >= &time {
             if let Some(interface) = self.interface_id_map.get(interface_id) {
-                // send on interface
-            } else {
-                // probably raise an error here this shouldn't be possible
+                interface.borrow_mut().send(frame);
             }
         } else {
-            // flood frame to all interfaces
+            for i in &self.interfaces {
+                i.borrow_mut().send(frame.clone())
+            }
         }
     }
 }

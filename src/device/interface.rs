@@ -1,4 +1,4 @@
-use crate::{device::SimObj, packet::IpPacket};
+use crate::{device::SimObj, frame::Frame};
 use std::collections::VecDeque;
 
 pub(super) struct Interface {
@@ -17,14 +17,14 @@ pub enum Direction {
 
 enum Queues {
     Ingress {
-        rx: VecDeque<IpPacket>,
+        rx: VecDeque<Frame>,
     },
     Egress {
-        tx: VecDeque<IpPacket>,
+        tx: VecDeque<Frame>,
     },
     Bidirectional {
-        rx: VecDeque<IpPacket>,
-        tx: VecDeque<IpPacket>,
+        rx: VecDeque<Frame>,
+        tx: VecDeque<Frame>,
     },
 }
 
@@ -57,29 +57,29 @@ impl Interface {
             },
         }
     }
-    pub fn send(&mut self, packet: IpPacket, time: u64) {
+    pub fn send(&mut self, frame: Frame) {
         match &mut self.queues {
             Queues::Egress { tx } | Queues::Bidirectional { tx, .. } => {
-                tx.push_back(packet);
+                tx.push_back(frame);
             }
             Queues::Ingress { .. } => {}
         }
     }
-    pub fn receive(&mut self, packet: IpPacket) {
+    pub fn receive(&mut self, frame: Frame) {
         match &mut self.queues {
             Queues::Ingress { rx } | Queues::Bidirectional { rx, .. } => {
-                rx.push_back(packet);
+                rx.push_back(frame);
             }
             Queues::Egress { .. } => {}
         }
     }
-    pub fn pop_send_queue(&mut self) -> Option<IpPacket> {
+    pub fn pop_send_queue(&mut self) -> Option<Frame> {
         match &mut self.queues {
             Queues::Egress { tx } | Queues::Bidirectional { tx, .. } => { tx.pop_front() }
             Queues::Ingress { .. } => { None }
         }
     }
-    pub fn pop_receive_queue(&mut self) -> Option<IpPacket> {
+    pub fn pop_receive_queue(&mut self) -> Option<Frame> {
         match &mut self.queues {
             Queues::Ingress { rx } | Queues::Bidirectional { rx, .. } => { rx.pop_front() }
             Queues::Egress { .. } => { None }
