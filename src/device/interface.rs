@@ -1,4 +1,4 @@
-use crate::packet::Packet;
+use crate::{device::SimObj, packet::Packet};
 use std::collections::VecDeque;
 
 pub(super) struct Interface {
@@ -28,6 +28,11 @@ enum Queues {
     },
 }
 
+impl SimObj for Interface {
+    fn tick(&mut self, time: u64) {}
+    fn reset(&mut self) {}
+}
+
 impl Interface {
     pub fn new(id: String, throughput: u32, queue_max: u32, direction: Direction) -> Self {
         Self {
@@ -52,7 +57,7 @@ impl Interface {
             },
         }
     }
-    pub fn send(&mut self, packet: Packet) {
+    pub fn send(&mut self, packet: Packet, time: u64) {
         match &mut self.queues {
             Queues::Egress { tx } | Queues::Bidirectional { tx, .. } => {
                 tx.push_back(packet);
@@ -78,6 +83,14 @@ impl Interface {
         match &mut self.queues {
             Queues::Ingress { rx } | Queues::Bidirectional { rx, .. } => { rx.pop_front() }
             Queues::Egress { .. } => { None }
+        }
+    }
+    pub fn clear_send_queue(&mut self) {
+        match &mut self.queues {
+            Queues::Egress { tx } | Queues::Bidirectional { tx, .. } => {
+                tx.clear()
+            }
+            Queues::Ingress { .. } => {}
         }
     }
 }
