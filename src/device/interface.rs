@@ -1,8 +1,8 @@
-use crate::{device::SimObj, packet::Packet};
+use crate::{device::SimObj, packet::IpPacket};
 use std::collections::VecDeque;
 
 pub(super) struct Interface {
-    id: String,
+    pub id: String,
     enabled: bool,
     throughput: u32,
     queue_max: u32,
@@ -17,14 +17,14 @@ pub enum Direction {
 
 enum Queues {
     Ingress {
-        rx: VecDeque<Packet>,
+        rx: VecDeque<IpPacket>,
     },
     Egress {
-        tx: VecDeque<Packet>,
+        tx: VecDeque<IpPacket>,
     },
     Bidirectional {
-        rx: VecDeque<Packet>,
-        tx: VecDeque<Packet>,
+        rx: VecDeque<IpPacket>,
+        tx: VecDeque<IpPacket>,
     },
 }
 
@@ -57,7 +57,7 @@ impl Interface {
             },
         }
     }
-    pub fn send(&mut self, packet: Packet, time: u64) {
+    pub fn send(&mut self, packet: IpPacket, time: u64) {
         match &mut self.queues {
             Queues::Egress { tx } | Queues::Bidirectional { tx, .. } => {
                 tx.push_back(packet);
@@ -65,7 +65,7 @@ impl Interface {
             Queues::Ingress { .. } => {}
         }
     }
-    pub fn receive(&mut self, packet: Packet) {
+    pub fn receive(&mut self, packet: IpPacket) {
         match &mut self.queues {
             Queues::Ingress { rx } | Queues::Bidirectional { rx, .. } => {
                 rx.push_back(packet);
@@ -73,13 +73,13 @@ impl Interface {
             Queues::Egress { .. } => {}
         }
     }
-    pub fn pop_send_queue(&mut self) -> Option<Packet> {
+    pub fn pop_send_queue(&mut self) -> Option<IpPacket> {
         match &mut self.queues {
             Queues::Egress { tx } | Queues::Bidirectional { tx, .. } => { tx.pop_front() }
             Queues::Ingress { .. } => { None }
         }
     }
-    pub fn pop_receive_queue(&mut self) -> Option<Packet> {
+    pub fn pop_receive_queue(&mut self) -> Option<IpPacket> {
         match &mut self.queues {
             Queues::Ingress { rx } | Queues::Bidirectional { rx, .. } => { rx.pop_front() }
             Queues::Egress { .. } => { None }

@@ -1,6 +1,6 @@
 use super::SharedInterface;
 use super::SimObj;
-use crate::packet::Packet;
+use crate::packet::IpPacket;
 use std::collections::VecDeque;
 use std::rc::Rc;
 
@@ -8,7 +8,7 @@ pub struct Link {
     throughput: u32,
     interface_a: Option<SharedInterface>,
     interface_b: Option<SharedInterface>,
-    inflight_queue: VecDeque<(u64, Packet, SharedInterface)>, // (arrival_time, packet, sending_interface)
+    inflight_queue: VecDeque<(u64, IpPacket, SharedInterface)>, // (arrival_time, packet, sending_interface)
     delay: u64,
 }
 

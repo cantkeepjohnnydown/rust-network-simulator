@@ -1,6 +1,6 @@
 pub enum IpProtocol {
-    UDP,
-    TCP,
-    ICMP,
-    OSPF,
+    Udp,
+    Tcp,
+    Icmp,
+    Ospf,
 }
