@@ -40,6 +40,11 @@ impl Bridge {
     pub fn process_frame(&mut self, frame: Frame, incoming_interface: String, time: u64) {
         let src_mac = frame.src_mac;
         let dest_mac = frame.dest_mac;
+        if src_mac[0] & 1 == 1 {
+            // ignore frame from incoming multicast address
+            // don't learn in forwarding table
+            return;
+        }
         self.forwarding_table.insert(
             src_mac,
             (
@@ -49,9 +54,12 @@ impl Bridge {
         );
 
         if let Some((interface_id, expiry)) = self.forwarding_table.get(&dest_mac)
+            // ignore expired entry
             && expiry >= &time
         {
-            if let Some(interface) = self.interface_id_map.get(interface_id) {
+            if let Some(interface) = self.interface_id_map.get(interface_id)
+                && interface_id != &incoming_interface
+            {
                 interface.borrow_mut().send(frame);
             }
         } else {
@@ -229,5 +237,128 @@ mod tests {
                 assert!(interface.pop_send_queue().is_none());
             }
         }
+    }
+
+    #[test]
+    fn filters_same_interface_out() {
+        let mut bridge = Bridge::new(
+            vec![
+                new_interface(String::from("bridge1-xe-0/0/1"), 1000, 1000, Direction::Bi),
+                new_interface(String::from("bridge1-xe-0/0/2"), 1000, 1000, Direction::Bi),
+            ],
+            5000,
+        );
+        let packet = IpPacket::new(
+            [192, 0, 2, 1],
+            [192, 0, 2, 2],
+            IpProtocol::Udp,
+            String::from("hello!"),
+        );
+        bridge.process_frame(
+            Frame::new(
+                [0x00, 0x00, 0x5E, 0x00, 0x53, 0x19],
+                [0x00, 0x00, 0x5E, 0x00, 0x53, 0xC7],
+                packet.clone(),
+            ),
+            String::from("bridge1-xe-0/0/1"),
+            1,
+        );
+
+        for i in &bridge.interfaces {
+            let mut interface = i.borrow_mut();
+            if interface.id == String::from("bridge1-xe-0/0/1") {
+                assert!(interface.pop_send_queue().is_none());
+            } else {
+                assert!(interface.pop_send_queue().is_some());
+            }
+        }
+
+        bridge.process_frame(
+            Frame::new(
+                [0x00, 0x00, 0x5E, 0x00, 0x53, 0xC7],
+                [0x00, 0x00, 0x5E, 0x00, 0x53, 0x19],
+                packet.clone(),
+            ),
+            String::from("bridge1-xe-0/0/1"),
+            1,
+        );
+
+        for i in &bridge.interfaces {
+            let mut interface = i.borrow_mut();
+            assert!(interface.pop_send_queue().is_none());
+        }
+    }
+
+
+    #[test]
+    fn multicast_floods_dest_ignores_source() {
+        let mut bridge = Bridge::new(
+            vec![
+                new_interface(String::from("bridge1-xe-0/0/1"), 1000, 1000, Direction::Bi),
+                new_interface(String::from("bridge1-xe-0/0/2"), 1000, 1000, Direction::Bi),
+                new_interface(String::from("bridge1-xe-0/0/3"), 1000, 1000, Direction::Bi),
+            ],
+            5000,
+        );
+        let packet = IpPacket::new(
+            [192, 0, 2, 1],
+            [192, 0, 2, 2],
+            IpProtocol::Udp,
+            String::from("hello!"),
+        );
+        bridge.process_frame(
+            Frame::new(
+                [0x00, 0x00, 0x5E, 0x00, 0x53, 0x19],
+                [0x01, 0x00, 0x5E, 0x00, 0x53, 0xC7],
+                packet.clone(),
+            ),
+            String::from("bridge1-xe-0/0/1"),
+            1,
+        );
+
+        for i in &bridge.interfaces {
+            let mut interface = i.borrow_mut();
+            if interface.id == String::from("bridge1-xe-0/0/1") {
+                assert!(interface.pop_send_queue().is_none());
+            } else {
+                assert!(interface.pop_send_queue().is_some());
+            }
+        }
+
+        bridge.process_frame(
+            Frame::new(
+                [0x00, 0x00, 0x5E, 0x00, 0x53, 0xC7],
+                [0x01, 0x00, 0x5E, 0x00, 0x53, 0x19],
+                packet.clone(),
+            ),
+            String::from("bridge1-xe-0/0/2"),
+            2,
+        );
+
+        for i in &bridge.interfaces {
+            let mut interface = i.borrow_mut();
+            if interface.id == String::from("bridge1-xe-0/0/2") {
+                assert!(interface.pop_send_queue().is_none());
+            } else {
+                assert!(interface.pop_send_queue().is_some());
+            }
+        }
+
+        bridge.process_frame(
+            Frame::new(
+                [0x01, 0x00, 0x5E, 0x00, 0x53, 0xC7],
+                [0x00, 0x00, 0x5E, 0x00, 0x53, 0x19],
+                packet.clone(),
+            ),
+            String::from("bridge1-xe-0/0/2"),
+            3,
+        );
+
+        for i in &bridge.interfaces {
+            let mut interface = i.borrow_mut();
+            assert!(interface.pop_send_queue().is_none());
+        }
+        
+        assert!(&bridge.forwarding_table.get(&[0x01, 0x00, 0x5E, 0x00, 0x53, 0xC7]).is_none());
     }
 }
