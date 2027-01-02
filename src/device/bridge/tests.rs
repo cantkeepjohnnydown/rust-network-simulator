@@ -1,4 +1,3 @@
-
 use super::*;
 use crate::{
     device::{interface::Direction, new_interface},
@@ -118,7 +117,7 @@ fn mac_address_routes_or_floods() {
     );
 
     for i in &bridge.interfaces {
-        let mut interface = i.interface.borrow_mut();
+        let mut interface = i.borrow_mut();
         if interface.id == String::from("bridge1-xe-0/0/1") {
             assert!(interface.pop_send_queue().is_none());
         } else {
@@ -137,7 +136,7 @@ fn mac_address_routes_or_floods() {
     );
 
     for i in &bridge.interfaces {
-        let mut interface = i.interface.borrow_mut();
+        let mut interface = i.borrow_mut();
         if interface.id == String::from("bridge1-xe-0/0/1") {
             assert!(interface.pop_send_queue().is_some());
         } else {
@@ -172,7 +171,7 @@ fn filters_same_interface_out() {
     );
 
     for i in &bridge.interfaces {
-        let mut interface = i.interface.borrow_mut();
+        let mut interface = i.borrow_mut();
         if interface.id == String::from("bridge1-xe-0/0/1") {
             assert!(interface.pop_send_queue().is_none());
         } else {
@@ -191,7 +190,7 @@ fn filters_same_interface_out() {
     );
 
     for i in &bridge.interfaces {
-        let mut interface = i.interface.borrow_mut();
+        let mut interface = i.borrow_mut();
         assert!(interface.pop_send_queue().is_none());
     }
 }
@@ -223,7 +222,7 @@ fn multicast_floods_dest_ignores_source() {
     );
 
     for i in &bridge.interfaces {
-        let mut interface = i.interface.borrow_mut();
+        let mut interface = i.borrow_mut();
         if interface.id == String::from("bridge1-xe-0/0/1") {
             assert!(interface.pop_send_queue().is_none());
         } else {
@@ -242,7 +241,7 @@ fn multicast_floods_dest_ignores_source() {
     );
 
     for i in &bridge.interfaces {
-        let mut interface = i.interface.borrow_mut();
+        let mut interface = i.borrow_mut();
         if interface.id == String::from("bridge1-xe-0/0/2") {
             assert!(interface.pop_send_queue().is_none());
         } else {
@@ -261,7 +260,7 @@ fn multicast_floods_dest_ignores_source() {
     );
 
     for i in &bridge.interfaces {
-        let mut interface = i.interface.borrow_mut();
+        let mut interface = i.borrow_mut();
         assert!(interface.pop_send_queue().is_none());
     }
 
