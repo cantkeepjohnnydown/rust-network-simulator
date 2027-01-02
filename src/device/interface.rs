@@ -34,9 +34,9 @@ impl SimObj for Interface {
 }
 
 impl Interface {
-    pub fn new(id: String, throughput: u32, queue_max: u32, direction: Direction) -> Self {
+    pub fn new(id: &str, throughput: u32, queue_max: u32, direction: Direction) -> Self {
         Self {
-            id,
+            id: String::from(id),
             throughput,
             queue_max,
             enabled: true,

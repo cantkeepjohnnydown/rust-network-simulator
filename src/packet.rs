@@ -14,12 +14,12 @@ pub struct Ipv6Packet {
 }
 
 impl IpPacket {
-    pub fn new(src_ip: [u8; 4], dest_ip: [u8; 4], protocol: IpProtocol, data: String) -> IpPacket {
+    pub fn new(src_ip: [u8; 4], dest_ip: [u8; 4], protocol: IpProtocol, data: &str) -> IpPacket {
         Self {
             src_ip,
             dest_ip,
             protocol,
-            data,
+            data: String::from(data),
         }
     }
 }

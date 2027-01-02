@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::hash::Hash;
 use std::rc::Rc;
+use std::thread::AccessError;
 
 use super::SharedInterface;
 use super::SimObj;
@@ -12,7 +13,6 @@ struct Bridge {
     forwarding_table: HashMap<[u8; 6], (String, u64)>,
     interface_id_map: HashMap<String, SharedInterface>,
     forwarding_expiry: u32,
-    vlan_to_interface_map: HashMap<u16, Vec<String>>,
     interface_to_vlan_map: HashMap<String, u16>,
 }
 
@@ -35,10 +35,6 @@ impl Bridge {
                 )
             })
             .collect();
-        let vlan_to_interface_map = HashMap::from([(
-            4095,
-            interfaces.iter().map(|i| i.borrow().id.clone()).collect(),
-        )]);
         // needs error checking on duplicate interface IDs.
 
         Self {
@@ -46,12 +42,11 @@ impl Bridge {
             forwarding_table: HashMap::new(),
             interface_id_map,
             forwarding_expiry,
-            vlan_to_interface_map,
             interface_to_vlan_map,
         }
     }
 
-    pub fn process_frame(&mut self, frame: Frame, incoming_interface: String, time: u64) {
+    pub fn process_frame(&mut self, frame: Frame, incoming_interface: &str, time: u64) {
         let src_mac = frame.src_mac;
         let dest_mac = frame.dest_mac;
         if src_mac[0] & 1 == 1 {
@@ -62,19 +57,18 @@ impl Bridge {
         self.forwarding_table.insert(
             src_mac,
             (
-                incoming_interface.clone(),
+                String::from(incoming_interface),
                 self.forwarding_expiry as u64 + time,
             ),
         );
 
-        let active_vlan = self.interface_to_vlan_map.get(&incoming_interface);
-
+        let active_vlan = self.interface_to_vlan_map.get(incoming_interface);
         if let Some((interface_id, expiry)) = self.forwarding_table.get(&dest_mac)
             // ignore expired entry
             && expiry >= &time
         {
             if let Some(interface) = self.interface_id_map.get(interface_id)
-                && interface_id != &incoming_interface
+                && interface_id != incoming_interface
                 && self.interface_to_vlan_map.get(interface_id) == active_vlan
             {
                 interface.borrow_mut().send(frame);
@@ -82,7 +76,7 @@ impl Bridge {
         } else {
             for i in &self.interfaces {
                 let mut interface = i.borrow_mut();
-                if &interface.id != &incoming_interface
+                if &interface.id != incoming_interface
                     && self.interface_to_vlan_map.get(&interface.id) == active_vlan
                 {
                     interface.send(frame.clone())
@@ -108,8 +102,8 @@ impl Bridge {
             .collect()
     }
 
-    pub fn set_vlan(&mut self, interface_id: String, vlan: u16) {
-        let Some(current_vlan) = self.interface_to_vlan_map.get(&interface_id).copied() else {
+    pub fn set_vlan(&mut self, interface_id: &str, vlan: u16) {
+        let Some(current_vlan) = self.interface_to_vlan_map.get(interface_id).copied() else {
             return;
         };
 
@@ -117,16 +111,8 @@ impl Bridge {
             return;
         }
 
-        if let Some(ids) = self.vlan_to_interface_map.get_mut(&current_vlan) {
-            ids.retain(|id| id != &interface_id);
-        }
-
-        self.vlan_to_interface_map
-            .entry(vlan)
-            .or_default()
-            .push(interface_id.clone());
-
-        self.interface_to_vlan_map.insert(interface_id, vlan);
+        self.interface_to_vlan_map
+            .insert(String::from(interface_id), vlan);
     }
 }
 

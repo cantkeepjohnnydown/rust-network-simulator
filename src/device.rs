@@ -13,7 +13,7 @@ pub trait SimObj {
 type SharedInterface = Rc<RefCell<interface::Interface>>;
 
 pub fn new_interface(
-    id: String,
+    id: &str,
     throughput: u32,
     queue_max: u32,
     direction: interface::Direction,
