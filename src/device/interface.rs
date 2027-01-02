@@ -55,6 +55,9 @@ impl Interface {
         }
     }
     pub fn send(&mut self, frame: Frame) {
+        if !self.enabled {
+            return;
+        }
         match &mut self.queues {
             Queues::Egress { tx } | Queues::Bidirectional { tx, .. } => {
                 tx.push_back(frame);
@@ -63,6 +66,9 @@ impl Interface {
         }
     }
     pub fn receive(&mut self, frame: Frame) {
+        if !self.enabled {
+            return;
+        }
         match &mut self.queues {
             Queues::Ingress { rx } | Queues::Bidirectional { rx, .. } => {
                 rx.push_back(frame);
@@ -71,12 +77,18 @@ impl Interface {
         }
     }
     pub fn pop_send_queue(&mut self) -> Option<Frame> {
+        if !self.enabled {
+            return None;
+        }
         match &mut self.queues {
             Queues::Egress { tx } | Queues::Bidirectional { tx, .. } => tx.pop_front(),
             Queues::Ingress { .. } => None,
         }
     }
     pub fn pop_receive_queue(&mut self) -> Option<Frame> {
+        if !self.enabled {
+            return None;
+        }
         match &mut self.queues {
             Queues::Ingress { rx } | Queues::Bidirectional { rx, .. } => rx.pop_front(),
             Queues::Egress { .. } => None,
@@ -87,5 +99,20 @@ impl Interface {
             Queues::Egress { tx } | Queues::Bidirectional { tx, .. } => tx.clear(),
             Queues::Ingress { .. } => {}
         }
+    }
+    pub fn clear_receive_queue(&mut self) {
+        match &mut self.queues {
+            Queues::Ingress { rx } | Queues::Bidirectional { rx, .. } => rx.clear(),
+            Queues::Egress { .. } => {},
+        }
+    }
+    pub fn disable(&mut self) {
+        self.enabled = false;
+        self.clear_send_queue();
+        self.clear_receive_queue();
+
+    }
+    pub fn enabled(&mut self) {
+        self.enabled = true;
     }
 }
