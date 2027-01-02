@@ -12,7 +12,7 @@ impl Frame {
         Self {
             src_mac,
             dest_mac,
-            payload
+            payload,
         }
     }
 }

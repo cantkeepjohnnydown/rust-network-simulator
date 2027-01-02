@@ -7,10 +7,7 @@ struct Environment {
 
 impl Environment {
     pub fn new(devices: Vec<Box<dyn SimObj>>) -> Self {
-        Self {
-            time: 0,
-            devices,
-        }
+        Self { time: 0, devices }
     }
     pub fn load_devices(&mut self, devices: Vec<Box<dyn SimObj>>) {
         self.devices.extend(devices);

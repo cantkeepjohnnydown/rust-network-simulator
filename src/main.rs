@@ -1,8 +1,8 @@
-#[cfg(test)] mod path_finding;
 mod device;
+mod environment;
 mod frame;
 mod packet;
-mod environment;
+#[cfg(test)]
+mod path_finding;
 
-fn main() {
-}
+fn main() {}

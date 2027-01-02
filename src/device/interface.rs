@@ -41,19 +41,16 @@ impl Interface {
             queue_max,
             enabled: true,
             queues: match direction {
-                Direction::In =>
-                    Queues::Ingress {
-                        rx: VecDeque::new(),
-                    },
-                Direction::Out =>
-                    Queues::Egress {
-                        tx: VecDeque::new(),
-                    },
-                Direction::Bi =>
-                    Queues::Bidirectional {
-                        rx: VecDeque::new(),
-                        tx: VecDeque::new(),
-                    },
+                Direction::In => Queues::Ingress {
+                    rx: VecDeque::new(),
+                },
+                Direction::Out => Queues::Egress {
+                    tx: VecDeque::new(),
+                },
+                Direction::Bi => Queues::Bidirectional {
+                    rx: VecDeque::new(),
+                    tx: VecDeque::new(),
+                },
             },
         }
     }
@@ -75,21 +72,19 @@ impl Interface {
     }
     pub fn pop_send_queue(&mut self) -> Option<Frame> {
         match &mut self.queues {
-            Queues::Egress { tx } | Queues::Bidirectional { tx, .. } => { tx.pop_front() }
-            Queues::Ingress { .. } => { None }
+            Queues::Egress { tx } | Queues::Bidirectional { tx, .. } => tx.pop_front(),
+            Queues::Ingress { .. } => None,
         }
     }
     pub fn pop_receive_queue(&mut self) -> Option<Frame> {
         match &mut self.queues {
-            Queues::Ingress { rx } | Queues::Bidirectional { rx, .. } => { rx.pop_front() }
-            Queues::Egress { .. } => { None }
+            Queues::Ingress { rx } | Queues::Bidirectional { rx, .. } => rx.pop_front(),
+            Queues::Egress { .. } => None,
         }
     }
     pub fn clear_send_queue(&mut self) {
         match &mut self.queues {
-            Queues::Egress { tx } | Queues::Bidirectional { tx, .. } => {
-                tx.clear()
-            }
+            Queues::Egress { tx } | Queues::Bidirectional { tx, .. } => tx.clear(),
             Queues::Ingress { .. } => {}
         }
     }
